@@ -1,0 +1,1432 @@
+{
+  "model_version": "insurai-tfidf-v1.0.0",
+  "trained_at": "2026-11-29T12:22:48.644453+00:00",
+  "random_seed": 42,
+  "dataset": {
+    "source": "Synthetic University Demonstration Corpus (backend/ml/dataset.csv)",
+    "is_synthetic": true,
+    "raw_samples": 3021,
+    "unique_samples_after_dedup": 3021,
+    "unique_scenario_groups": 210,
+    "train_samples": 1808,
+    "validation_samples": 605,
+    "test_samples": 608,
+    "split_method": "Stratified Grouped Split by scenario group_id (zero template leakage across splits)",
+    "by_insurance_type": {
+      "Health": 864,
+      "Travel": 726,
+      "Motor": 716,
+      "Property": 715
+    }
+  },
+  "insurance_type_model": {
+    "task": "insurance_type",
+    "selected_model": "MultinomialNB (alpha=0.1)",
+    "selected_family": "MultinomialNB",
+    "validation_comparison": [
+      {
+        "candidate": "LogisticRegression (C=1.0)",
+        "family": "LogisticRegression",
+        "val_accuracy": 0.9603,
+        "val_f1_macro": 0.9595,
+        "val_f1_weighted": 0.9606
+      },
+      {
+        "candidate": "LogisticRegression (C=2.0)",
+        "family": "LogisticRegression",
+        "val_accuracy": 0.9587,
+        "val_f1_macro": 0.9578,
+        "val_f1_weighted": 0.959
+      },
+      {
+        "candidate": "MultinomialNB (alpha=0.1)",
+        "family": "MultinomialNB",
+        "val_accuracy": 0.9653,
+        "val_f1_macro": 0.9645,
+        "val_f1_weighted": 0.9654
+      },
+      {
+        "candidate": "MultinomialNB (alpha=0.5)",
+        "family": "MultinomialNB",
+        "val_accuracy": 0.9603,
+        "val_f1_macro": 0.9594,
+        "val_f1_weighted": 0.9606
+      },
+      {
+        "candidate": "MultinomialNB (alpha=1.0)",
+        "family": "MultinomialNB",
+        "val_accuracy": 0.9603,
+        "val_f1_macro": 0.9594,
+        "val_f1_weighted": 0.9606
+      }
+    ],
+    "best_logistic_regression_val": {
+      "candidate": "LogisticRegression (C=1.0)",
+      "family": "LogisticRegression",
+      "val_accuracy": 0.9603,
+      "val_f1_macro": 0.9595,
+      "val_f1_weighted": 0.9606
+    },
+    "best_multinomial_nb_val": {
+      "candidate": "MultinomialNB (alpha=0.1)",
+      "family": "MultinomialNB",
+      "val_accuracy": 0.9653,
+      "val_f1_macro": 0.9645,
+      "val_f1_weighted": 0.9654
+    },
+    "test_accuracy": 0.9128,
+    "test_precision_macro": 0.9096,
+    "test_recall_macro": 0.9103,
+    "test_f1_macro": 0.9099,
+    "test_f1_weighted": 0.9128,
+    "labels": [
+      "Health",
+      "Motor",
+      "Property",
+      "Travel"
+    ],
+    "confusion_matrix": [
+      [
+        167,
+        0,
+        0,
+        6
+      ],
+      [
+        0,
+        123,
+        21,
+        0
+      ],
+      [
+        0,
+        23,
+        123,
+        0
+      ],
+      [
+        3,
+        0,
+        0,
+        142
+      ]
+    ],
+    "per_class": {
+      "Health": {
+        "precision": 0.9824,
+        "recall": 0.9653,
+        "f1_score": 0.9738,
+        "support": 173
+      },
+      "Motor": {
+        "precision": 0.8425,
+        "recall": 0.8542,
+        "f1_score": 0.8483,
+        "support": 144
+      },
+      "Property": {
+        "precision": 0.8542,
+        "recall": 0.8425,
+        "f1_score": 0.8483,
+        "support": 146
+      },
+      "Travel": {
+        "precision": 0.9595,
+        "recall": 0.9793,
+        "f1_score": 0.9693,
+        "support": 145
+      }
+    },
+    "train_samples": 1808,
+    "val_samples": 605,
+    "train_plus_val_samples": 2413,
+    "test_samples": 608
+  },
+  "category_models_by_type": {
+    "Health": {
+      "task": "category_health",
+      "selected_model": "LogisticRegression (C=1.0)",
+      "selected_family": "LogisticRegression",
+      "validation_comparison": [
+        {
+          "candidate": "LogisticRegression (C=1.0)",
+          "family": "LogisticRegression",
+          "val_accuracy": 0.9422,
+          "val_f1_macro": 0.9409,
+          "val_f1_weighted": 0.9418
+        },
+        {
+          "candidate": "LogisticRegression (C=2.0)",
+          "family": "LogisticRegression",
+          "val_accuracy": 0.9422,
+          "val_f1_macro": 0.9409,
+          "val_f1_weighted": 0.9418
+        },
+        {
+          "candidate": "MultinomialNB (alpha=0.1)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.9133,
+          "val_f1_macro": 0.9087,
+          "val_f1_weighted": 0.9103
+        },
+        {
+          "candidate": "MultinomialNB (alpha=0.5)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.9075,
+          "val_f1_macro": 0.9044,
+          "val_f1_weighted": 0.9057
+        },
+        {
+          "candidate": "MultinomialNB (alpha=1.0)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.9075,
+          "val_f1_macro": 0.9058,
+          "val_f1_weighted": 0.9069
+        }
+      ],
+      "best_logistic_regression_val": {
+        "candidate": "LogisticRegression (C=1.0)",
+        "family": "LogisticRegression",
+        "val_accuracy": 0.9422,
+        "val_f1_macro": 0.9409,
+        "val_f1_weighted": 0.9418
+      },
+      "best_multinomial_nb_val": {
+        "candidate": "MultinomialNB (alpha=0.1)",
+        "family": "MultinomialNB",
+        "val_accuracy": 0.9133,
+        "val_f1_macro": 0.9087,
+        "val_f1_weighted": 0.9103
+      },
+      "test_accuracy": 0.9711,
+      "test_precision_macro": 0.9734,
+      "test_recall_macro": 0.9704,
+      "test_f1_macro": 0.9706,
+      "test_f1_weighted": 0.971,
+      "labels": [
+        "Dental",
+        "Hospitalization",
+        "Outpatient",
+        "Prescription",
+        "Surgery",
+        "Vision"
+      ],
+      "confusion_matrix": [
+        [
+          28,
+          0,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          30,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          29,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          27,
+          0
+        ],
+        [
+          0,
+          0,
+          3,
+          0,
+          0,
+          24
+        ]
+      ],
+      "per_class": {
+        "Dental": {
+          "precision": 1.0,
+          "recall": 0.9333,
+          "f1_score": 0.9655,
+          "support": 30
+        },
+        "Hospitalization": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 30
+        },
+        "Outpatient": {
+          "precision": 0.9091,
+          "recall": 1.0,
+          "f1_score": 0.9524,
+          "support": 30
+        },
+        "Prescription": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 29
+        },
+        "Surgery": {
+          "precision": 0.931,
+          "recall": 1.0,
+          "f1_score": 0.9643,
+          "support": 27
+        },
+        "Vision": {
+          "precision": 1.0,
+          "recall": 0.8889,
+          "f1_score": 0.9412,
+          "support": 27
+        }
+      },
+      "train_samples": 518,
+      "val_samples": 173,
+      "train_plus_val_samples": 691,
+      "test_samples": 173
+    },
+    "Motor": {
+      "task": "category_motor",
+      "selected_model": "LogisticRegression (C=2.0)",
+      "selected_family": "LogisticRegression",
+      "validation_comparison": [
+        {
+          "candidate": "LogisticRegression (C=1.0)",
+          "family": "LogisticRegression",
+          "val_accuracy": 0.8138,
+          "val_f1_macro": 0.8232,
+          "val_f1_weighted": 0.8214
+        },
+        {
+          "candidate": "LogisticRegression (C=2.0)",
+          "family": "LogisticRegression",
+          "val_accuracy": 0.8138,
+          "val_f1_macro": 0.8232,
+          "val_f1_weighted": 0.8214
+        },
+        {
+          "candidate": "MultinomialNB (alpha=0.1)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.7724,
+          "val_f1_macro": 0.7707,
+          "val_f1_weighted": 0.7685
+        },
+        {
+          "candidate": "MultinomialNB (alpha=0.5)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.8069,
+          "val_f1_macro": 0.8032,
+          "val_f1_weighted": 0.8026
+        },
+        {
+          "candidate": "MultinomialNB (alpha=1.0)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.8,
+          "val_f1_macro": 0.7991,
+          "val_f1_weighted": 0.7985
+        }
+      ],
+      "best_logistic_regression_val": {
+        "candidate": "LogisticRegression (C=2.0)",
+        "family": "LogisticRegression",
+        "val_accuracy": 0.8138,
+        "val_f1_macro": 0.8232,
+        "val_f1_weighted": 0.8214
+      },
+      "best_multinomial_nb_val": {
+        "candidate": "MultinomialNB (alpha=0.5)",
+        "family": "MultinomialNB",
+        "val_accuracy": 0.8069,
+        "val_f1_macro": 0.8032,
+        "val_f1_weighted": 0.8026
+      },
+      "test_accuracy": 0.8819,
+      "test_precision_macro": 0.8941,
+      "test_recall_macro": 0.8815,
+      "test_f1_macro": 0.8836,
+      "test_f1_weighted": 0.8833,
+      "labels": [
+        "Accident",
+        "Natural Disaster",
+        "Theft",
+        "Third-party Liability",
+        "Windscreen Damage"
+      ],
+      "confusion_matrix": [
+        [
+          27,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          20,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          29,
+          0,
+          0
+        ],
+        [
+          2,
+          4,
+          0,
+          23,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          28
+        ]
+      ],
+      "per_class": {
+        "Accident": {
+          "precision": 0.7297,
+          "recall": 0.9,
+          "f1_score": 0.806,
+          "support": 30
+        },
+        "Natural Disaster": {
+          "precision": 0.7407,
+          "recall": 0.7143,
+          "f1_score": 0.7273,
+          "support": 28
+        },
+        "Theft": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 29
+        },
+        "Third-party Liability": {
+          "precision": 1.0,
+          "recall": 0.7931,
+          "f1_score": 0.8846,
+          "support": 29
+        },
+        "Windscreen Damage": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 28
+        }
+      },
+      "train_samples": 427,
+      "val_samples": 145,
+      "train_plus_val_samples": 572,
+      "test_samples": 144
+    },
+    "Property": {
+      "task": "category_property",
+      "selected_model": "LogisticRegression (C=2.0)",
+      "selected_family": "LogisticRegression",
+      "validation_comparison": [
+        {
+          "candidate": "LogisticRegression (C=1.0)",
+          "family": "LogisticRegression",
+          "val_accuracy": 0.8169,
+          "val_f1_macro": 0.8103,
+          "val_f1_weighted": 0.8099
+        },
+        {
+          "candidate": "LogisticRegression (C=2.0)",
+          "family": "LogisticRegression",
+          "val_accuracy": 0.8521,
+          "val_f1_macro": 0.8482,
+          "val_f1_weighted": 0.8475
+        },
+        {
+          "candidate": "MultinomialNB (alpha=0.1)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.7254,
+          "val_f1_macro": 0.7199,
+          "val_f1_weighted": 0.7211
+        },
+        {
+          "candidate": "MultinomialNB (alpha=0.5)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.7394,
+          "val_f1_macro": 0.7313,
+          "val_f1_weighted": 0.732
+        },
+        {
+          "candidate": "MultinomialNB (alpha=1.0)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.7394,
+          "val_f1_macro": 0.7285,
+          "val_f1_weighted": 0.7285
+        }
+      ],
+      "best_logistic_regression_val": {
+        "candidate": "LogisticRegression (C=2.0)",
+        "family": "LogisticRegression",
+        "val_accuracy": 0.8521,
+        "val_f1_macro": 0.8482,
+        "val_f1_weighted": 0.8475
+      },
+      "best_multinomial_nb_val": {
+        "candidate": "MultinomialNB (alpha=0.5)",
+        "family": "MultinomialNB",
+        "val_accuracy": 0.7394,
+        "val_f1_macro": 0.7313,
+        "val_f1_weighted": 0.732
+      },
+      "test_accuracy": 0.9041,
+      "test_precision_macro": 0.9046,
+      "test_recall_macro": 0.9044,
+      "test_f1_macro": 0.9032,
+      "test_f1_weighted": 0.9038,
+      "labels": [
+        "Fire Damage",
+        "Flood Damage",
+        "Natural Disaster",
+        "Structural Damage",
+        "Theft"
+      ],
+      "confusion_matrix": [
+        [
+          30,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          29,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          22,
+          0,
+          6
+        ],
+        [
+          0,
+          0,
+          3,
+          27,
+          0
+        ],
+        [
+          0,
+          0,
+          3,
+          0,
+          24
+        ]
+      ],
+      "per_class": {
+        "Fire Damage": {
+          "precision": 0.9375,
+          "recall": 1.0,
+          "f1_score": 0.9677,
+          "support": 30
+        },
+        "Flood Damage": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 29
+        },
+        "Natural Disaster": {
+          "precision": 0.7857,
+          "recall": 0.7333,
+          "f1_score": 0.7586,
+          "support": 30
+        },
+        "Structural Damage": {
+          "precision": 1.0,
+          "recall": 0.9,
+          "f1_score": 0.9474,
+          "support": 30
+        },
+        "Theft": {
+          "precision": 0.8,
+          "recall": 0.8889,
+          "f1_score": 0.8421,
+          "support": 27
+        }
+      },
+      "train_samples": 427,
+      "val_samples": 142,
+      "train_plus_val_samples": 569,
+      "test_samples": 146
+    },
+    "Travel": {
+      "task": "category_travel",
+      "selected_model": "LogisticRegression (C=1.0)",
+      "selected_family": "LogisticRegression",
+      "validation_comparison": [
+        {
+          "candidate": "LogisticRegression (C=1.0)",
+          "family": "LogisticRegression",
+          "val_accuracy": 0.9724,
+          "val_f1_macro": 0.9723,
+          "val_f1_weighted": 0.9722
+        },
+        {
+          "candidate": "LogisticRegression (C=2.0)",
+          "family": "LogisticRegression",
+          "val_accuracy": 0.9724,
+          "val_f1_macro": 0.9723,
+          "val_f1_weighted": 0.9722
+        },
+        {
+          "candidate": "MultinomialNB (alpha=0.1)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.931,
+          "val_f1_macro": 0.9296,
+          "val_f1_weighted": 0.9308
+        },
+        {
+          "candidate": "MultinomialNB (alpha=0.5)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.9241,
+          "val_f1_macro": 0.9231,
+          "val_f1_weighted": 0.9243
+        },
+        {
+          "candidate": "MultinomialNB (alpha=1.0)",
+          "family": "MultinomialNB",
+          "val_accuracy": 0.931,
+          "val_f1_macro": 0.9302,
+          "val_f1_weighted": 0.9317
+        }
+      ],
+      "best_logistic_regression_val": {
+        "candidate": "LogisticRegression (C=1.0)",
+        "family": "LogisticRegression",
+        "val_accuracy": 0.9724,
+        "val_f1_macro": 0.9723,
+        "val_f1_weighted": 0.9722
+      },
+      "best_multinomial_nb_val": {
+        "candidate": "MultinomialNB (alpha=1.0)",
+        "family": "MultinomialNB",
+        "val_accuracy": 0.931,
+        "val_f1_macro": 0.9302,
+        "val_f1_weighted": 0.9317
+      },
+      "test_accuracy": 0.9241,
+      "test_precision_macro": 0.9371,
+      "test_recall_macro": 0.9226,
+      "test_f1_macro": 0.9221,
+      "test_f1_weighted": 0.9224,
+      "labels": [
+        "Baggage Loss",
+        "Flight Delay",
+        "Medical Emergency",
+        "Passport Loss",
+        "Trip Cancellation"
+      ],
+      "confusion_matrix": [
+        [
+          21,
+          6,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          29,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          30,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          3,
+          24,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          30
+        ]
+      ],
+      "per_class": {
+        "Baggage Loss": {
+          "precision": 1.0,
+          "recall": 0.7241,
+          "f1_score": 0.84,
+          "support": 29
+        },
+        "Flight Delay": {
+          "precision": 0.8286,
+          "recall": 1.0,
+          "f1_score": 0.9062,
+          "support": 29
+        },
+        "Medical Emergency": {
+          "precision": 0.8571,
+          "recall": 1.0,
+          "f1_score": 0.9231,
+          "support": 30
+        },
+        "Passport Loss": {
+          "precision": 1.0,
+          "recall": 0.8889,
+          "f1_score": 0.9412,
+          "support": 27
+        },
+        "Trip Cancellation": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "support": 30
+        }
+      },
+      "train_samples": 436,
+      "val_samples": 145,
+      "train_plus_val_samples": 581,
+      "test_samples": 145
+    }
+  },
+  "joint_category_model": {
+    "task": "joint_type_category",
+    "selected_model": "LogisticRegression (C=2.0)",
+    "selected_family": "LogisticRegression",
+    "validation_comparison": [
+      {
+        "candidate": "LogisticRegression (C=1.0)",
+        "family": "LogisticRegression",
+        "val_accuracy": 0.8793,
+        "val_f1_macro": 0.8783,
+        "val_f1_weighted": 0.8781
+      },
+      {
+        "candidate": "LogisticRegression (C=2.0)",
+        "family": "LogisticRegression",
+        "val_accuracy": 0.881,
+        "val_f1_macro": 0.8792,
+        "val_f1_weighted": 0.8791
+      },
+      {
+        "candidate": "MultinomialNB (alpha=0.1)",
+        "family": "MultinomialNB",
+        "val_accuracy": 0.8264,
+        "val_f1_macro": 0.8195,
+        "val_f1_weighted": 0.8205
+      },
+      {
+        "candidate": "MultinomialNB (alpha=0.5)",
+        "family": "MultinomialNB",
+        "val_accuracy": 0.8397,
+        "val_f1_macro": 0.8325,
+        "val_f1_weighted": 0.8335
+      },
+      {
+        "candidate": "MultinomialNB (alpha=1.0)",
+        "family": "MultinomialNB",
+        "val_accuracy": 0.8364,
+        "val_f1_macro": 0.826,
+        "val_f1_weighted": 0.8269
+      }
+    ],
+    "best_logistic_regression_val": {
+      "candidate": "LogisticRegression (C=2.0)",
+      "family": "LogisticRegression",
+      "val_accuracy": 0.881,
+      "val_f1_macro": 0.8792,
+      "val_f1_weighted": 0.8791
+    },
+    "best_multinomial_nb_val": {
+      "candidate": "MultinomialNB (alpha=0.5)",
+      "family": "MultinomialNB",
+      "val_accuracy": 0.8397,
+      "val_f1_macro": 0.8325,
+      "val_f1_weighted": 0.8335
+    },
+    "test_accuracy": 0.8602,
+    "test_precision_macro": 0.8774,
+    "test_recall_macro": 0.8599,
+    "test_f1_macro": 0.8641,
+    "test_f1_weighted": 0.8645,
+    "labels": [
+      "Health::Dental",
+      "Health::Hospitalization",
+      "Health::Outpatient",
+      "Health::Prescription",
+      "Health::Surgery",
+      "Health::Vision",
+      "Motor::Accident",
+      "Motor::Natural Disaster",
+      "Motor::Theft",
+      "Motor::Third-party Liability",
+      "Motor::Windscreen Damage",
+      "Property::Fire Damage",
+      "Property::Flood Damage",
+      "Property::Natural Disaster",
+      "Property::Structural Damage",
+      "Property::Theft",
+      "Travel::Baggage Loss",
+      "Travel::Flight Delay",
+      "Travel::Medical Emergency",
+      "Travel::Passport Loss",
+      "Travel::Trip Cancellation"
+    ],
+    "confusion_matrix": [
+      [
+        25,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        30,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        30,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        29,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        25,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        3,
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        23,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        12,
+        6,
+        0,
+        0,
+        0,
+        0,
+        8,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        20,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        9,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        23,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        28,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        29,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        29,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0,
+        0,
+        0,
+        0,
+        12,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        27,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        23,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        22,
+        5,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        29,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        30,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        24,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        29
+      ]
+    ],
+    "per_class": {
+      "Health::Dental": {
+        "precision": 1.0,
+        "recall": 0.8333,
+        "f1_score": 0.9091,
+        "support": 30
+      },
+      "Health::Hospitalization": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 30
+      },
+      "Health::Outpatient": {
+        "precision": 0.9091,
+        "recall": 1.0,
+        "f1_score": 0.9524,
+        "support": 30
+      },
+      "Health::Prescription": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 29
+      },
+      "Health::Surgery": {
+        "precision": 0.8929,
+        "recall": 0.9259,
+        "f1_score": 0.9091,
+        "support": 27
+      },
+      "Health::Vision": {
+        "precision": 1.0,
+        "recall": 0.8889,
+        "f1_score": 0.9412,
+        "support": 27
+      },
+      "Motor::Accident": {
+        "precision": 0.92,
+        "recall": 0.7667,
+        "f1_score": 0.8364,
+        "support": 30
+      },
+      "Motor::Natural Disaster": {
+        "precision": 0.2927,
+        "recall": 0.4286,
+        "f1_score": 0.3478,
+        "support": 28
+      },
+      "Motor::Theft": {
+        "precision": 0.7407,
+        "recall": 0.6897,
+        "f1_score": 0.7143,
+        "support": 29
+      },
+      "Motor::Third-party Liability": {
+        "precision": 1.0,
+        "recall": 0.7931,
+        "f1_score": 0.8846,
+        "support": 29
+      },
+      "Motor::Windscreen Damage": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 28
+      },
+      "Property::Fire Damage": {
+        "precision": 0.9667,
+        "recall": 0.9667,
+        "f1_score": 0.9667,
+        "support": 30
+      },
+      "Property::Flood Damage": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 29
+      },
+      "Property::Natural Disaster": {
+        "precision": 0.4615,
+        "recall": 0.4,
+        "f1_score": 0.4286,
+        "support": 30
+      },
+      "Property::Structural Damage": {
+        "precision": 0.9,
+        "recall": 0.9,
+        "f1_score": 0.9,
+        "support": 30
+      },
+      "Property::Theft": {
+        "precision": 0.7188,
+        "recall": 0.8519,
+        "f1_score": 0.7797,
+        "support": 27
+      },
+      "Travel::Baggage Loss": {
+        "precision": 1.0,
+        "recall": 0.7586,
+        "f1_score": 0.8627,
+        "support": 29
+      },
+      "Travel::Flight Delay": {
+        "precision": 0.8529,
+        "recall": 1.0,
+        "f1_score": 0.9206,
+        "support": 29
+      },
+      "Travel::Medical Emergency": {
+        "precision": 0.7692,
+        "recall": 1.0,
+        "f1_score": 0.8696,
+        "support": 30
+      },
+      "Travel::Passport Loss": {
+        "precision": 1.0,
+        "recall": 0.8889,
+        "f1_score": 0.9412,
+        "support": 27
+      },
+      "Travel::Trip Cancellation": {
+        "precision": 1.0,
+        "recall": 0.9667,
+        "f1_score": 0.9831,
+        "support": 30
+      }
+    },
+    "train_samples": 1808,
+    "val_samples": 605,
+    "train_plus_val_samples": 2413,
+    "test_samples": 608
+  }
+}
