@@ -1,11 +1,37 @@
-// API service — communicates directly with the local Flask backend
-const BASE_URL = 'http://127.0.0.1:5000/api';
+// API service — uses relative same-origin /api paths in production & Vite dev proxy locally
+const BASE_URL = '/api';
+
+const OP_KEY_STORAGE = 'insurai_operator_key';
+
+export const operatorKeyStorage = {
+  get: () => {
+    try {
+      return sessionStorage.getItem(OP_KEY_STORAGE) || '';
+    } catch {
+      return '';
+    }
+  },
+  set: (key) => {
+    try {
+      if (key) sessionStorage.setItem(OP_KEY_STORAGE, key.trim());
+      else sessionStorage.removeItem(OP_KEY_STORAGE);
+    } catch { /* ignore */ }
+  },
+  clear: () => {
+    try {
+      sessionStorage.removeItem(OP_KEY_STORAGE);
+    } catch { /* ignore */ }
+  },
+};
 
 async function request(method, path, body = null, isFormData = false) {
-  const opts = {
-    method,
-    headers: isFormData ? {} : { 'Content-Type': 'application/json' },
-  };
+  const headers = isFormData ? {} : { 'Content-Type': 'application/json' };
+  const opKey = operatorKeyStorage.get();
+  if (opKey) {
+    headers['X-Operator-Key'] = opKey;
+  }
+
+  const opts = { method, headers };
   if (body) {
     opts.body = isFormData ? body : JSON.stringify(body);
   }
@@ -17,8 +43,12 @@ async function request(method, path, body = null, isFormData = false) {
     data = { error: `HTTP ${res.status}` };
   }
   if (!res.ok) {
+    if (res.status === 401 && data.code === 'operator_key_required') {
+      window.dispatchEvent(new CustomEvent('insurai:operator-key-required', { detail: data }));
+    }
     const err = new Error(data.error || `HTTP ${res.status}`);
     err.details = data.details;
+    err.code = data.code;
     err.statusCode = res.status;
     throw err;
   }

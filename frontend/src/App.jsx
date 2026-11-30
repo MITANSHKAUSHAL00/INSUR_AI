@@ -8,8 +8,8 @@ import { PoliciesView } from './components/PoliciesView';
 import { MlModelDashboard } from './components/MlModelDashboard';
 import { MultiAgentEngine } from './components/MultiAgentEngine';
 import { DatabaseView } from './components/DatabaseView';
-import { ToastContainer } from './components/ui/UIComponents';
-import { api } from './services/api';
+import { ToastContainer, toast } from './components/ui/UIComponents';
+import { api, operatorKeyStorage } from './services/api';
 
 const VALID_PAGES = [
   'dashboard',
@@ -26,6 +26,11 @@ export default function App() {
   const [selectedClaimId, setSelectedClaimId] = useState(null);
   const [preselectedPolicy, setPreselectedPolicy] = useState('');
   const [claimCount, setClaimCount] = useState(0);
+  const [healthInfo, setHealthInfo] = useState(null);
+
+  // Minimal inline Operator Access Key dialog for hosted administrative actions only
+  const [showKeyModal, setShowKeyModal] = useState(false);
+  const [keyInput, setKeyInput] = useState('');
 
   const refreshClaimCount = useCallback(async () => {
     try {
@@ -52,6 +57,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const onOpKeyRequired = () => {
+      setShowKeyModal(true);
+    };
+    window.addEventListener('insurai:operator-key-required', onOpKeyRequired);
+    return () => window.removeEventListener('insurai:operator-key-required', onOpKeyRequired);
+  }, []);
+
+  useEffect(() => {
     const handleHashChange = () => {
       const { page, claimId } = parseRouteFromHash();
       setCurrentPage(page);
@@ -65,6 +78,7 @@ export default function App() {
     window.addEventListener('hashchange', handleHashChange);
     window.addEventListener('popstate', handleHashChange);
     refreshClaimCount();
+    api.health().then(r => setHealthInfo(r.data || null)).catch(() => {});
 
     return () => {
       window.removeEventListener('hashchange', handleHashChange);
@@ -91,6 +105,14 @@ export default function App() {
     if (page === 'claims' || page === 'dashboard') {
       refreshClaimCount();
     }
+  };
+
+  const handleSaveOperatorKey = (e) => {
+    e.preventDefault();
+    operatorKeyStorage.set(keyInput);
+    setShowKeyModal(false);
+    setKeyInput('');
+    toast('Operator key saved in browser session. Retry your action.', 'success');
   };
 
   const renderPage = () => {
@@ -130,8 +152,67 @@ export default function App() {
         claimCount={claimCount}
       />
       <main className="main-content">
+        {healthInfo?.ephemeral_storage && (
+          <div style={{
+            padding: '8px 20px',
+            background: 'rgba(245, 158, 11, 0.14)',
+            borderBottom: '1px solid rgba(245, 158, 11, 0.35)',
+            color: 'var(--text-secondary)',
+            fontSize: 12,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}>
+            <span>
+              ⚠️ <strong>Hosted Temporary Demo (`/tmp` Storage):</strong> Claim edits, uploaded documents, and approvals live in ephemeral serverless storage and may reset across cold starts.
+            </span>
+            {healthInfo.operator_key_required && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-xs"
+                onClick={() => setShowKeyModal(true)}
+              >
+                {operatorKeyStorage.get() ? '🔑 Operator Unlocked' : '🔒 Unlock Operator Actions'}
+              </button>
+            )}
+          </div>
+        )}
         {renderPage()}
       </main>
+
+      {showKeyModal && (
+        <div className="modal-backdrop" onClick={() => setShowKeyModal(false)}>
+          <div className="modal-content" style={{ maxWidth: 420, width: '92%' }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>🔐 Operator Access Key</h3>
+              <button className="modal-close" onClick={() => setShowKeyModal(false)}>✕</button>
+            </div>
+            <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
+              In hosted cloud mode, administrative operations (policy editing, claim approval/settlement, and SQLite table inspection) require your configured <code>INSURAI_OPERATOR_KEY</code>.
+            </p>
+            <form onSubmit={handleSaveOperatorKey}>
+              <div className="form-group">
+                <label className="form-label">Operator Key</label>
+                <input
+                  type="password"
+                  className="form-input"
+                  value={keyInput}
+                  onChange={e => setKeyInput(e.target.value)}
+                  placeholder="Enter INSURAI_OPERATOR_KEY"
+                  required
+                />
+              </div>
+              <div className="modal-footer flex justify-end gap-2" style={{ marginTop: 14 }}>
+                <button type="button" className="btn btn-ghost" onClick={() => setShowKeyModal(false)}>Cancel</button>
+                <button type="submit" className="btn btn-primary">Unlock Session</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <ToastContainer />
     </div>
   );

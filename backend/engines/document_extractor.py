@@ -50,6 +50,13 @@ def get_ocr_status() -> dict:
     except ImportError:
         pass
 
+    pypdf2_ok = False
+    try:
+        import PyPDF2  # noqa: F401
+        pypdf2_ok = True
+    except ImportError:
+        pass
+
     pytesseract_ok = False
     try:
         import pytesseract  # noqa: F401
@@ -59,23 +66,26 @@ def get_ocr_status() -> dict:
 
     tess_bin = _find_tesseract_binary()
     ocr_ready = bool(pytesseract_ok and tess_bin)
+    pdf_engine = 'pymupdf' if pymupdf_ok else ('pypdf2' if pypdf2_ok else 'none')
 
     instructions = None
     if not tess_bin:
         instructions = (
-            "Tesseract OCR executable not found on PATH or standard Program Files folders. "
-            "Install Tesseract for Windows (e.g. `winget install UB-Mannheim.TesseractOCR` or from "
-            "https://github.com/UB-Mannheim/tesseract/wiki) to enable scanned image/PDF OCR. "
-            "Text-based PDFs continue to work via PyMuPDF without Tesseract."
+            "Tesseract OCR executable not found on PATH or OS. "
+            "Text-based PDFs continue to extract locally via "
+            f"{'PyMuPDF' if pymupdf_ok else 'PyPDF2'} without Tesseract. "
+            "Scanned PDFs/images require manual amount confirmation unless Tesseract OCR is installed."
         )
 
     return {
         'pymupdf_available': pymupdf_ok,
+        'pypdf2_available': pypdf2_ok,
+        'pdf_engine': pdf_engine,
         'pytesseract_installed': pytesseract_ok,
         'tesseract_binary_found': bool(tess_bin),
         'tesseract_path': tess_bin,
         'ocr_ready': ocr_ready,
-        'fallback_mode': 'text-pdf-parser-only' if not ocr_ready else 'text-pdf+tesseract-ocr',
+        'fallback_mode': f'text-pdf-parser-only ({pdf_engine})' if not ocr_ready else f'text-pdf ({pdf_engine})+tesseract-ocr',
         'installation_instructions': instructions,
     }
 

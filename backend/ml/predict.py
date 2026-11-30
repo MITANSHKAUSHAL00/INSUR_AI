@@ -9,7 +9,7 @@ import logging
 from pathlib import Path
 import joblib
 
-from ml.train_model import (
+from ml.preprocess import (
     preprocess_text,
     TYPE_MODEL_PATH,
     CATEGORY_MODEL_PATH,

@@ -8,6 +8,7 @@ import os
 import json
 import uuid
 import sqlite3
+import tempfile
 from datetime import datetime
 from decimal import Decimal
 
@@ -23,7 +24,17 @@ from engines.validation_engine import (
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.environ.get('INSURAI_DB_PATH') or os.path.join(BASE_DIR, 'insurance_claims.db')
+IS_VERCEL = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
+DB_PATH = os.environ.get('INSURAI_DB_PATH') or (
+    os.path.join(tempfile.gettempdir(), 'insurai_demo.db')
+    if IS_VERCEL
+    else os.path.join(BASE_DIR, 'insurance_claims.db')
+)
+
+
+def is_ephemeral_storage() -> bool:
+    """Return True when running on Vercel without an external INSURAI_DB_PATH (volatile /tmp SQLite)."""
+    return bool(IS_VERCEL and not os.environ.get('INSURAI_DB_PATH'))
 
 
 def get_db_path() -> str:
@@ -32,11 +43,22 @@ def get_db_path() -> str:
 
 def get_connection() -> sqlite3.Connection:
     """Get a SQLite connection with WAL mode and foreign key constraints enabled."""
-    conn = sqlite3.connect(get_db_path(), timeout=30.0)
+    db_file = get_db_path()
+    parent = os.path.dirname(db_file)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    conn = sqlite3.connect(db_file, timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
+
+
+def ensure_db_ready():
+    """Ensure SQLite schema exists on ephemeral cold-start containers without touching existing DBs unnecessarily."""
+    db_file = get_db_path()
+    if not os.path.exists(db_file) or os.path.getsize(db_file) == 0:
+        init_db()
 
 
 def init_db():

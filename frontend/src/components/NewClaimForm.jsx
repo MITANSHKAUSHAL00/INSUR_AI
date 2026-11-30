@@ -228,25 +228,48 @@ export function NewClaimForm({ initialPolicyNumber = '', onNavigate, onSubmitted
 
     setSubmitting(true);
     try {
-      const payload = {
-        customer_name: customerName.trim(),
-        insurance_type: insuranceType,
-        policy_number: policyNumber,
-        claim_category: claimCategory,
-        incident_date: incidentDate,
-        claimed_amount: amt,
-        description: description.trim(),
-        airline_refund_status: airlineRefundStatus,
-        other_reimbursements: claimDetails?.refunds_received || 0,
-        claim_details: claimDetails || {},
-        staged_ids: extractionRes?.staged_ids || [],
-        extracted_data: extractionRes?.reconciliation || {},
-        customer_corrections: corrections,
-        extraction_confirmed: Boolean(extractionRes),
-        auto_analyze: true,
-      };
+      let res;
+      if (files.length > 0) {
+        const fd = new FormData();
+        fd.append('customer_name', customerName.trim());
+        fd.append('insurance_type', insuranceType);
+        fd.append('policy_number', policyNumber);
+        fd.append('claim_category', claimCategory);
+        fd.append('incident_date', incidentDate);
+        fd.append('claimed_amount', String(amt));
+        fd.append('description', description.trim());
+        fd.append('airline_refund_status', airlineRefundStatus);
+        fd.append('other_reimbursements', String(claimDetails?.refunds_received || 0));
+        fd.append('claim_details', JSON.stringify(claimDetails || {}));
+        fd.append('extracted_data', JSON.stringify(extractionRes?.reconciliation || {}));
+        fd.append('customer_corrections', JSON.stringify(corrections));
+        fd.append('extraction_confirmed', extractionRes ? 'true' : 'false');
+        fd.append('auto_analyze', 'true');
+        files.forEach(item => {
+          fd.append('documents', item.file);
+          fd.append('doc_types', item.docType);
+        });
+        res = await api.createClaim(fd, true);
+      } else {
+        const payload = {
+          customer_name: customerName.trim(),
+          insurance_type: insuranceType,
+          policy_number: policyNumber,
+          claim_category: claimCategory,
+          incident_date: incidentDate,
+          claimed_amount: amt,
+          description: description.trim(),
+          airline_refund_status: airlineRefundStatus,
+          other_reimbursements: claimDetails?.refunds_received || 0,
+          claim_details: claimDetails || {},
+          extracted_data: extractionRes?.reconciliation || {},
+          customer_corrections: corrections,
+          extraction_confirmed: Boolean(extractionRes),
+          auto_analyze: true,
+        };
+        res = await api.createClaim(payload, false);
+      }
 
-      const res = await api.createClaim(payload, false);
       const claimId = res.data?.claim_id;
       toast(`✅ Claim ${res.data?.claim_number} submitted & analyzed across all 7 agents!`, 'success');
       if (onSubmitted) onSubmitted();

@@ -100,6 +100,27 @@ Open **http://localhost:5173/** in your browser.
 | `INSURAI_DISABLE_GEMINI` | `0` | Set to `1` to force 100% offline local operation even if a key is present |
 | `INSURAI_LOCAL_DEMO_MODE` | `1` | Allows login-free localhost workspace access when running locally |
 | `INSURAI_REQUIRE_AUTH` | `0` | Set to `1` (or `INSURAI_PRODUCTION=1`) to enforce bearer token & Customer/Officer RBAC on every API endpoint |
+| `INSURAI_OPERATOR_KEY` | *(recommended on Vercel)* | Server-side passcode required in hosted deployments for administrative actions (`X-Operator-Key` header) |
+
+---
+
+## Deploying as a Vercel Multi-Service Project (`vercel.json`)
+
+The root [`vercel.json`](vercel.json) configures both services in a single Vercel project using [Vercel Services](https://vercel.com/docs/services):
+
+- **`frontend`** (`root: "frontend"`, `framework: "vite"`, public route `/`, SPA `index.html` fallback rewrite)
+- **`backend`** (`root: "backend"`, `framework: "flask"`, `entrypoint: "app.py"`, public route `/api/*`)
+- **Runtime Option A (Standard `<500 MB` Python Bundle)**: [`backend/requirements.txt`](backend/requirements.txt) includes lightweight `PyPDF2` + Scikit-learn runtime inference (`ml/preprocess.py` decouples inference from `pandas`/`matplotlib`), while training/test/PyMuPDF packages live in [`backend/requirements-dev.txt`](backend/requirements-dev.txt).
+
+### Vercel Dashboard Setup
+1. **Import GitHub Repository**: `MITANSHKAUSHAL00/INSUR_AI` (root directory: repository root `.`).
+2. **Environment Variables**:
+   - `INSURAI_OPERATOR_KEY`: *(set a secret passcode)* — protects Policy updates, Claim approvals/rejections, Settlements, Reopens, and SQLite Database inspection in hosted mode.
+   - `GEMINI_API_KEY`: *(optional)* — or set `INSURAI_DISABLE_GEMINI=1` for 100% offline ML + rules mode.
+3. **Important Cloud Storage Note**:
+   - Vercel Serverless Functions have a read-only code directory and a `4.5 MB` request payload limit (`app.py` caps Vercel uploads at `4 MB` and logs to `stdout`).
+   - By default on Vercel (`VERCEL=1`), SQLite runs in `/tmp/insurai_demo.db` (**volatile temporary demonstration mode** — claims and uploads do not reliably persist across cold starts or instances).
+   - For permanent cloud persistence, migrate `backend/database.py` transactions (`BEGIN IMMEDIATE`) to a hosted transactional database (e.g. Neon PostgreSQL with `SELECT ... FOR UPDATE` or Turso over WebSocket/Hrana `libsql://` — HTTP endpoints do not support `BEGIN IMMEDIATE`) and store uploaded documents in **Vercel Blob** (`BLOB_READ_WRITE_TOKEN`).
 
 ---
 

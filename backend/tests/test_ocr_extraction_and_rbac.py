@@ -441,3 +441,75 @@ def test_localhost_demo_mode_works_without_login_and_cors_allows_vite_5174(clien
     stl = client.post(f"/api/claims/{cid}/settle", json={"settlement_reference": "STL-DEMO-NOAUTH-1"})
     assert stl.status_code == 200
 
+
+def test_vercel_pypdf2_runtime_and_hosted_operator_key_protection(client, tmp_path, monkeypatch):
+    """
+    Verify Option A Vercel cloud behavior:
+    1) PyPDF2 fallback extracts text PDFs cleanly when PyMuPDF is absent.
+    2) Single-request multipart upload + auto_analyze works without /tmp staging persistence.
+    3) In hosted Vercel mode, administrative/mutation/DB routes require INSURAI_OPERATOR_KEY.
+    """
+    import builtins
+    import database as db
+    from conftest import make_test_pdf_bytes
+
+    real_import = builtins.__import__
+
+    def _no_pymupdf(name, *args, **kwargs):
+        if name == "pymupdf":
+            raise ImportError("Simulated Option A lightweight runtime without PyMuPDF")
+        return real_import(name, *args, **kwargs)
+
+    # Verify PyPDF2 extraction when PyMuPDF is missing
+    pdf_file = tmp_path / "pypdf2_bill.pdf"
+    pdf_file.write_bytes(make_test_pdf_bytes("Patient Name: Meera Verma Invoice No: PY-2026 Grand Total: Rs 50000"))
+    with monkeypatch.context() as m:
+        m.setattr(builtins, "__import__", _no_pymupdf)
+        ext = document_extractor.extract_document_text_and_fields(str(pdf_file), "pypdf2_bill.pdf", "Hospital Bill")
+        assert ext["file_valid"] is True
+        assert ext["extraction_method"] == "pypdf2_text"
+        assert ext["extracted_fields"]["total_bill_amount"] == 50000.0
+        ocr_st = document_extractor.get_ocr_status()
+        assert ocr_st["pypdf2_available"] is True
+
+    # Simulate hosted Vercel deployment
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setattr(db, "IS_VERCEL", True)
+    health = client.get("/api/health").get_json()["data"]
+    assert health["hosted_deployment"] is True
+    assert health["operator_key_required"] is True
+    assert health["operator_key_configured"] is False
+
+    # Public read + single-request claim submission + 7-agent execution work cleanly without registration
+    single_req = client.post("/api/claims", data={
+        "customer_name": "Meera Verma",
+        "insurance_type": "Health",
+        "policy_number": "POL-HEALTH-DEMO-2026",
+        "claim_category": "Hospitalization",
+        "incident_date": "2026-06-15",
+        "claimed_amount": "50000",
+        "description": "Emergency inpatient hospitalization for acute infection.",
+        "auto_analyze": "true",
+        "documents": (io.BytesIO(make_test_pdf_bytes("Hospital Bill Invoice No H-11 Grand Total Rs 50000")), "hosp.pdf"),
+    }, content_type="multipart/form-data")
+    assert single_req.status_code == 201
+    sdata = single_req.get_json()["data"]
+    assert sdata["analysis"]["estimated_payout"] == 40500.0
+    cid = sdata["claim_id"]
+
+    # Protected operator routes fail closed (403) when INSURAI_OPERATOR_KEY is unset on hosted server
+    assert client.get("/api/database/info").status_code == 403
+    assert client.post(f"/api/claims/{cid}/review", json={"decision": "approve"}).status_code == 403
+
+    # Configure INSURAI_OPERATOR_KEY -> missing/wrong key returns 401, matching header succeeds cleanly
+    monkeypatch.setenv("INSURAI_OPERATOR_KEY", "test-secret-op-2026")
+    assert client.get("/api/database/info").status_code == 401
+    assert client.get("/api/database/info", headers={"X-Operator-Key": "wrong"}).status_code == 401
+    assert client.get("/api/database/info", headers={"X-Operator-Key": "test-secret-op-2026"}).status_code == 200
+    assert client.post(
+        f"/api/claims/{cid}/review",
+        json={"decision": "approve", "notes": "Hosted operator verified"},
+        headers={"X-Operator-Key": "test-secret-op-2026"},
+    ).status_code == 200
+
+

@@ -27,12 +27,28 @@ TOKEN_TTL_SECONDS = 60 * 60 * 12  # 12 hours
 LOCALHOST_HOSTS = {'127.0.0.1', '::1', 'localhost'}
 
 
+def is_hosted_deployment() -> bool:
+    """Return True when deployed on Vercel or when request originates from a non-localhost host."""
+    if os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'):
+        return True
+    try:
+        host_only = (request.host or '').split(':')[0].lower()
+        if host_only and host_only not in LOCALHOST_HOSTS:
+            return True
+    except RuntimeError:
+        pass
+    return False
+
+
 def is_local_demo_mode() -> bool:
     """
     Return True ONLY when running in explicitly permitted localhost-only demonstration mode.
-    Disabled automatically if INSURAI_REQUIRE_AUTH=1, INSURAI_PRODUCTION=1, FLASK_ENV=production,
-    app.config['ENFORCE_AUTH']=True, or when a request arrives from a non-localhost host.
+    Disabled automatically on Vercel/hosted deployments, if INSURAI_REQUIRE_AUTH=1,
+    INSURAI_PRODUCTION=1, FLASK_ENV=production, app.config['ENFORCE_AUTH']=True,
+    or when a request arrives from a non-localhost host.
     """
+    if is_hosted_deployment():
+        return False
     if os.environ.get('INSURAI_PRODUCTION', '').strip() == '1':
         return False
     if os.environ.get('FLASK_ENV', '').strip().lower() == 'production':
@@ -44,10 +60,7 @@ def is_local_demo_mode() -> bool:
     try:
         if current_app and current_app.config.get('ENFORCE_AUTH'):
             return False
-        host_only = (request.host or '').split(':')[0].lower()
         remote = (request.remote_addr or '127.0.0.1').lower()
-        if host_only and host_only not in LOCALHOST_HOSTS:
-            return False
         if remote and remote not in LOCALHOST_HOSTS:
             return False
     except RuntimeError:
@@ -64,6 +77,29 @@ def _local_demo_operator() -> dict:
         'role': 'officer',
         'is_active': 1,
         'is_local_demo': True,
+    }
+
+
+def _hosted_demo_visitor() -> dict:
+    return {
+        'id': 0,
+        'username': 'hosted_demo_visitor',
+        'full_name': 'Demo Evaluator',
+        'email': '',
+        'role': 'officer',  # Permits viewing all synthetic demo claims/policies without customer registration wall
+        'is_active': 1,
+        'is_hosted_demo': True,
+    }
+
+
+def get_operator_key_status() -> dict:
+    """Report whether INSURAI_OPERATOR_KEY is required (hosted deployment) and configured."""
+    hosted = is_hosted_deployment()
+    configured = bool(os.environ.get('INSURAI_OPERATOR_KEY', '').strip())
+    strict = bool(os.environ.get('INSURAI_REQUIRE_AUTH', '').strip() == '1')
+    return {
+        'required': hosted and not strict,
+        'configured': configured,
     }
 
 
@@ -131,16 +167,31 @@ def decode_token(token: str) -> dict | None:
         return None
 
 
-def get_current_user() -> dict | None:
+def _is_strict_auth() -> bool:
+    if os.environ.get('INSURAI_REQUIRE_AUTH', '').strip() == '1':
+        return True
+    try:
+        if current_app and current_app.config.get('ENFORCE_AUTH'):
+            return True
+    except RuntimeError:
+        pass
+    return False
+
+
+def get_current_user(allow_hosted_demo: bool = False) -> dict | None:
     """
     Resolve authenticated user from Authorization Bearer header.
-    If no Bearer token is provided and localhost-only demo mode is enabled,
-    returns the explicitly labelled Local Demo Operator context.
+    - If strict auth (`INSURAI_REQUIRE_AUTH=1`) is set: requires valid Bearer token.
+    - If localhost demo mode: returns Local Demo Operator without Bearer token.
+    - If hosted evaluation read/simulation route (`allow_hosted_demo=True`): returns Hosted Demo Evaluator.
     """
     auth_header = request.headers.get('Authorization', '').strip()
     if not auth_header.lower().startswith('bearer '):
-        if is_local_demo_mode():
-            return _local_demo_operator()
+        if not _is_strict_auth():
+            if is_local_demo_mode():
+                return _local_demo_operator()
+            if allow_hosted_demo:
+                return _hosted_demo_visitor()
         return None
     token = auth_header[7:].strip()
     payload = decode_token(token)
@@ -155,12 +206,14 @@ def get_current_user() -> dict | None:
 
 
 def require_auth(roles: tuple[str, ...] | list[str] | None = None):
-    """Decorator enforcing valid authentication and optional role membership."""
+    """Decorator enforcing valid authentication on strict/RBAC or hosted-open read routes."""
     def decorator(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
             from flask import jsonify
-            user = get_current_user()
+            # Allow open demo evaluation on read/submit endpoints when strict auth isn't required
+            allow_hosted = roles is None
+            user = get_current_user(allow_hosted_demo=allow_hosted)
             if not user:
                 return jsonify({'success': False, 'error': 'Authentication required. Please sign in.'}), 401
             if roles and user.get('role') not in roles:
@@ -169,6 +222,61 @@ def require_auth(roles: tuple[str, ...] | list[str] | None = None):
                     'error': f"Forbidden: '{user.get('role')}' role cannot perform this action. Required role: {', '.join(roles)}.",
                 }), 403
             g.current_user = user
+            return fn(*args, **kwargs)
+        return wrapper
+    return decorator
+
+
+def require_operator_access(allow_owner_in_strict: bool = False):
+    """
+    Guard sensitive/administrative endpoints (policy configuration, claim review/approval,
+    atomic settlement, reopen/reversal, database inspection, document delete/upload-edit).
+    - Localhost demo mode: permitted directly.
+    - Strict RBAC (`INSURAI_REQUIRE_AUTH=1`): requires officer Bearer token (or any valid user
+      whose resource ownership is checked by the endpoint when allow_owner_in_strict=True).
+    - Hosted (Vercel / public URL): requires matching `X-Operator-Key` header against
+      server environment variable `INSURAI_OPERATOR_KEY` (never hardcoded/exposed in frontend).
+    """
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            from flask import jsonify
+            if _is_strict_auth():
+                user = get_current_user(allow_hosted_demo=False)
+                if not user:
+                    return jsonify({'success': False, 'error': 'Authentication required. Please sign in.'}), 401
+                if not allow_owner_in_strict and user.get('role') != 'officer':
+                    return jsonify({'success': False, 'error': "Forbidden: 'officer' role required."}), 403
+                g.current_user = user
+                return fn(*args, **kwargs)
+
+            if is_local_demo_mode():
+                g.current_user = get_current_user(allow_hosted_demo=True) or _local_demo_operator()
+                return fn(*args, **kwargs)
+
+            # Hosted mode: check officer Bearer token first, else server-enforced INSURAI_OPERATOR_KEY
+            user = get_current_user(allow_hosted_demo=False)
+            if user and user.get('role') == 'officer':
+                g.current_user = user
+                return fn(*args, **kwargs)
+
+            expected_key = os.environ.get('INSURAI_OPERATOR_KEY', '').strip()
+            if not expected_key:
+                return jsonify({
+                    'success': False,
+                    'code': 'operator_key_not_configured',
+                    'error': 'Hosted administrative action disabled: INSURAI_OPERATOR_KEY is not configured on the server.',
+                }), 403
+
+            provided_key = request.headers.get('X-Operator-Key', '').strip()
+            if not provided_key or not hmac.compare_digest(provided_key, expected_key):
+                return jsonify({
+                    'success': False,
+                    'code': 'operator_key_required',
+                    'error': 'Operator access key required for this administrative action.',
+                }), 401
+
+            g.current_user = _hosted_demo_visitor()
             return fn(*args, **kwargs)
         return wrapper
     return decorator

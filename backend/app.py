@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -35,15 +36,21 @@ BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
+IS_VERCEL = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
+
 load_dotenv(dotenv_path=BASE_DIR / '.env')
+
+_log_handlers = [logging.StreamHandler(sys.stdout)]
+if not IS_VERCEL and os.access(BASE_DIR, os.W_OK):
+    try:
+        _log_handlers.append(logging.FileHandler(BASE_DIR / 'app.log', encoding='utf-8'))
+    except OSError:
+        pass
 
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
-    handlers=[
-        logging.StreamHandler(sys.stdout),
-        logging.FileHandler(BASE_DIR / 'app.log', encoding='utf-8'),
-    ],
+    handlers=_log_handlers,
 )
 logger = logging.getLogger(__name__)
 
@@ -58,13 +65,18 @@ CORS(
     resources={
         r"/api/*": {
             "origins": _LOCAL_ORIGINS,
+            "allow_headers": ["Content-Type", "Authorization", "X-Operator-Key"],
         }
     },
 )
 
-UPLOAD_FOLDER = str(BASE_DIR / 'uploads')
+UPLOAD_FOLDER = (
+    os.path.join(tempfile.gettempdir(), 'insurai_uploads')
+    if IS_VERCEL
+    else str(BASE_DIR / 'uploads')
+)
 ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'}
-MAX_CONTENT_LENGTH = 50 * 1024 * 1024
+MAX_CONTENT_LENGTH = 4 * 1024 * 1024 if IS_VERCEL else 50 * 1024 * 1024
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
@@ -99,9 +111,15 @@ from engines.document_extractor import (
     get_ocr_status,
 )
 from ml.predict import predict_claim, get_ml_status, get_ml_metrics, reload_models
-from ml.train_model import ML_DIR, CONFUSION_MATRIX_PATH
+from ml.preprocess import ML_DIR, CONFUSION_MATRIX_PATH
 
 controller = ClaimController()
+
+
+@app.before_request
+def _ensure_ephemeral_db():
+    if db.is_ephemeral_storage():
+        db.ensure_db_ready()
 
 
 def allowed_file(filename: str) -> bool:
@@ -330,6 +348,8 @@ def health_check():
     gemini_info = gemini_service.get_status()
     ml_info = get_ml_status()
     ocr_info = get_ocr_status()
+    op_key_info = auth.get_operator_key_status()
+    ephemeral = db.is_ephemeral_storage()
     return success_response({
         'status': 'healthy',
         'timestamp': datetime.now().isoformat(),
@@ -346,11 +366,17 @@ def health_check():
         'gemini_model': gemini_info['model'],
         'mode': 'local-ml-and-rules' + ('+gemini-narrative' if gemini_info['available'] else ''),
         'local_demo_mode': auth.is_local_demo_mode(),
-        'auth_required': not auth.is_local_demo_mode(),
+        'hosted_deployment': auth.is_hosted_deployment(),
+        'persistence_mode': 'ephemeral-tmp-demo' if ephemeral else 'local-sqlite',
+        'ephemeral_storage': ephemeral,
+        'operator_key_required': op_key_info['required'],
+        'operator_key_configured': op_key_info['configured'],
+        'max_upload_mb': round(app.config['MAX_CONTENT_LENGTH'] / (1024 * 1024), 1),
+        'auth_required': not auth.is_local_demo_mode() and not auth.is_hosted_deployment(),
         'security_notice': (
-            'Running in localhost-only demonstration mode (authentication relaxed on localhost only; enforce auth for production).'
-            if auth.is_local_demo_mode()
-            else 'Authentication required.'
+            'Hosted ephemeral demo mode (/tmp SQLite; resets across serverless containers). Operator actions protected via INSURAI_OPERATOR_KEY.'
+            if ephemeral
+            else 'Running in localhost-only demonstration mode.'
         ),
         'version': '2.1.0',
     })
@@ -417,7 +443,7 @@ def gemini_status():
 
 
 @app.route('/api/gemini/test', methods=['POST', 'GET'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def test_gemini():
     result = gemini_service.test_connection()
     return jsonify({'success': result.get('success', False), 'data': result})
@@ -548,7 +574,7 @@ def get_single_policy_endpoint(policy_number: str):
 
 
 @app.route('/api/policies', methods=['POST'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def create_or_configure_policy():
     data = request.get_json(silent=True) or {}
     try:
@@ -567,7 +593,7 @@ def create_or_configure_policy():
 
 
 @app.route('/api/policies/<policy_number>', methods=['PUT'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def update_policy_endpoint(policy_number: str):
     existing = db.get_policy(policy_number)
     if not existing:
@@ -588,7 +614,7 @@ def update_policy_endpoint(policy_number: str):
 
 
 @app.route('/api/policies/<policy_number>/assign', methods=['POST'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def assign_policy_endpoint(policy_number: str):
     data = request.get_json(silent=True) or {}
     username = str(data.get('username') or '').strip()
@@ -600,7 +626,7 @@ def assign_policy_endpoint(policy_number: str):
 
 
 @app.route('/api/policies/parse-pdf', methods=['POST'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def parse_policy_pdf_endpoint():
     """Extract proposed policy terms from an uploaded policy PDF; requires officer confirmation before saving."""
     f = request.files.get('file') or request.files.get('document')
@@ -852,7 +878,12 @@ def create_claim():
 def get_claim(claim_id: int):
     claim = db.get_claim_by_id(claim_id)
     if not claim:
-        return error_response(f"Claim {claim_id} not found", 404)
+        msg = (
+            f"Claim {claim_id} not found (hosted demo uses non-persistent /tmp storage that may reset across serverless instances)."
+            if db.is_ephemeral_storage()
+            else f"Claim {claim_id} not found"
+        )
+        return error_response(msg, 404)
     if not _user_owns_claim(g.current_user, claim):
         return error_response("Forbidden: You do not have access to this claim.", 403)
     return success_response({'claim': claim})
@@ -898,7 +929,7 @@ def analyze_claim(claim_id: int):
 
 
 @app.route('/api/claims/<int:claim_id>/review', methods=['POST'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def review_claim(claim_id: int):
     claim = db.get_claim_by_id(claim_id)
     if not claim:
@@ -1014,7 +1045,7 @@ def review_claim(claim_id: int):
 
 
 @app.route('/api/claims/<int:claim_id>/documents/<int:doc_id>/verify', methods=['POST'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def verify_document_endpoint(claim_id: int, doc_id: int):
     data = request.get_json(silent=True) or {}
     status = str(data.get('status') or 'verified_by_officer').strip()
@@ -1027,7 +1058,7 @@ def verify_document_endpoint(claim_id: int, doc_id: int):
 
 
 @app.route('/api/claims/<int:claim_id>/settle', methods=['POST'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def settle_claim_endpoint(claim_id: int):
     data = request.get_json(silent=True) or {}
     ref = str(data.get('settlement_reference') or '').strip()
@@ -1048,7 +1079,7 @@ def settle_claim_endpoint(claim_id: int):
 
 
 @app.route('/api/claims/<int:claim_id>/reverse-settlement', methods=['POST'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def reverse_settlement_endpoint(claim_id: int):
     data = request.get_json(silent=True) or {}
     ref = str(data.get('settlement_reference') or '').strip()
@@ -1064,7 +1095,7 @@ def reverse_settlement_endpoint(claim_id: int):
 
 
 @app.route('/api/claims/<int:claim_id>', methods=['PUT'])
-@auth.require_auth()
+@auth.require_operator_access(allow_owner_in_strict=True)
 def update_claim(claim_id: int):
     claim = db.get_claim_by_id(claim_id)
     if not claim:
@@ -1107,7 +1138,7 @@ def update_claim(claim_id: int):
 
 
 @app.route('/api/claims/<int:claim_id>/documents', methods=['POST'])
-@auth.require_auth()
+@auth.require_operator_access(allow_owner_in_strict=True)
 def add_claim_document(claim_id: int):
     claim = db.get_claim_by_id(claim_id)
     if not claim:
@@ -1160,7 +1191,7 @@ def add_claim_document(claim_id: int):
 
 
 @app.route('/api/claims/<int:claim_id>/documents/<int:doc_id>', methods=['DELETE'])
-@auth.require_auth()
+@auth.require_operator_access(allow_owner_in_strict=True)
 def remove_claim_document(claim_id: int, doc_id: int):
     claim = db.get_claim_by_id(claim_id)
     if not claim:
@@ -1181,7 +1212,7 @@ def remove_claim_document(claim_id: int, doc_id: int):
 
 
 @app.route('/api/claims/<int:claim_id>/reopen', methods=['POST'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def reopen_claim_endpoint(claim_id: int):
     claim = db.get_claim_by_id(claim_id)
     if not claim:
@@ -1277,12 +1308,13 @@ def dashboard_stats():
 
 
 @app.route('/api/uploads/<filename>', methods=['GET'])
+@auth.require_operator_access(allow_owner_in_strict=True)
 def get_upload(filename: str):
     return send_from_directory(UPLOAD_FOLDER, filename)
 
 
 @app.route('/api/database/info', methods=['GET'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def database_info():
     try:
         return success_response(db.get_database_info())
@@ -1291,7 +1323,7 @@ def database_info():
 
 
 @app.route('/api/database/table/<table_name>', methods=['GET'])
-@auth.require_auth(['officer'])
+@auth.require_operator_access()
 def database_table(table_name: str):
     try:
         limit = min(int(request.args.get('limit', 50)), 100)
@@ -1311,7 +1343,8 @@ def not_found(e):
 
 @app.errorhandler(413)
 def file_too_large(e):
-    return error_response("File too large. Maximum total size is 50MB.", 413)
+    mb = round(app.config['MAX_CONTENT_LENGTH'] / (1024 * 1024), 1)
+    return error_response(f"Uploaded payload too large. Maximum allowed size is {mb} MB.", 413)
 
 
 @app.errorhandler(500)
