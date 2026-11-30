@@ -2,7 +2,7 @@
 
 An offline-capable **Multi-Agent Insurance Claim Processing & Verification System** built with **React + Vite**, **Python Flask**, **SQLite**, a **locally trained Scikit-learn NLP classifier**, **PyMuPDF / optional Tesseract OCR document extraction**, and a **deterministic `Decimal`/paise financial rules engine**.
 
-> **Educational Demonstration Notice**: InsurAI is a university engineering project using internally configured demonstration policies and synthetic training/claim data. It is **not** a production insurance underwriting platform or connected to external insurance carriers. By default, localhost runs in **Localhost Demonstration Mode** (direct dashboard access with no login wall); production/strict authentication (`INSURAI_REQUIRE_AUTH=1`) remains implemented in `backend/auth.py` and verified by automated tests.
+
 
 ---
 
